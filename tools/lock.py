@@ -14,7 +14,7 @@ straight away next time, offline too. The salt stays the same between builds
 so a remembered key keeps working after app updates; change the passcode (or
 the salt) to make every device ask again.
 """
-import base64, gzip, json, os, sys
+import base64, gzip, hashlib, json, os, sys
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
@@ -25,11 +25,13 @@ cfg = json.load(open(keyf))
 salt = bytes.fromhex(cfg['salt'])
 key = PBKDF2HMAC(hashes.SHA256(), 32, salt, ITER).derive(cfg['passcode'].encode())
 iv = os.urandom(12)
-plain = gzip.compress(open(app, 'rb').read(), 9, mtime=0)
+raw = open(app, 'rb').read()
+ver = hashlib.sha1(raw).hexdigest()[:12]
+plain = gzip.compress(raw, 9, mtime=0)
 ct = AESGCM(key).encrypt(iv, plain, None)
 b64 = lambda b: base64.b64encode(b).decode()
 page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lock.html')).read()
-page = (page.replace('%SALT%', b64(salt)).replace('%IV%', b64(iv))
+page = (page.replace('%VER%', ver).replace('%SALT%', b64(salt)).replace('%IV%', b64(iv))
             .replace('%ITER%', str(ITER)).replace('%DATA%', b64(ct)))
 open(out, 'w').write(page)
 print('locked', len(plain), 'gz bytes ->', out, len(page), 'bytes')
