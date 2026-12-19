@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="referrer" content="no-referrer">
+<meta name="bt-ver" content="%VER%">
 <title>Barra Time</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b3c5c"><link rel="apple-touch-icon" href="icon-192.png?v=2">
 <style>
@@ -33,14 +34,14 @@ html,body{margin:0;height:100%;background:#0b3c5c;color:#fff;font-family:-apple-
 </div>
 <script>
 (()=>{
-const SALT='%SALT%',IV='%IV%',ITER=%ITER%,DATA='%DATA%',K='btKey';
+const VER='%VER%',SALT='%SALT%',IV='%IV%',ITER=%ITER%,DATA='%DATA%',K='btKey';
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const bu=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const $=id=>document.getElementById(id);
 async function open_(key){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(IV)},key,ub(DATA));
   const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  document.open();document.write(html);document.close();
+  document.open();document.write(html.replace(/<head>/i,'<head><meta name="bt-ver" content="'+VER+'">'));document.close();
 }
 const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',true,['decrypt']);
 async function derive(pass){
